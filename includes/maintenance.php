@@ -49,14 +49,25 @@ function ymk_maintenance_boot() {
         } );
     }
 
-    // Visitante normal bloqueado
-    ymk_maintenance_stats_increment( 'blocked_visitors' );
-
     $url = get_option( 'ymk_maintenance_url', '' );
     if ( ! empty( $url ) ) {
-        wp_redirect( esc_url_raw( $url ) );
+        $url_clean = esc_url_raw( $url );
+        // Si la URL es interna, comparar solo el path para evitar bucle de redirección.
+        $home = untrailingslashit( home_url() );
+        if ( strpos( $url_clean, $home ) !== false ) {
+            $dest_path    = untrailingslashit( parse_url( $url_clean, PHP_URL_PATH ) );
+            $current_path = untrailingslashit( parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ) );
+            if ( $dest_path === $current_path ) {
+                return;
+            }
+        }
+        ymk_maintenance_stats_increment( 'blocked_visitors' );
+        wp_redirect( $url_clean );
         exit;
     }
+
+    // Visitante normal bloqueado
+    ymk_maintenance_stats_increment( 'blocked_visitors' );
 
     add_action( 'wp_loaded', 'ymk_maintenance_render' );
 }
