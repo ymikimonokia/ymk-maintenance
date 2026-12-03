@@ -11,6 +11,16 @@ function ymk_maintenance_boot() {
     // Siempre excluir: login y panel admin
     if ( $pagenow === 'wp-login.php' || is_admin() ) return;
 
+    $block_rest = get_option( 'ymk_maintenance_block_rest', '0' ) === '1';
+
+    // Si REST no está bloqueada, excluir peticiones REST y modal para permitir fetch interno
+    if ( ! $block_rest ) {
+        if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) return;
+        $rest_prefix = trailingslashit( rest_get_url_prefix() );
+        if ( strpos( $_SERVER['REQUEST_URI'], '/' . $rest_prefix ) !== false ) return;
+        if ( isset( $_GET['modal'] ) ) return;
+    }
+
     // Excluir roles configurados — registrar paso
     $excluded_roles = get_option( 'ymk_maintenance_excluded_roles', [ 'administrator', 'editor', 'shop_manager' ] );
     foreach ( (array) $excluded_roles as $role ) {
@@ -31,7 +41,7 @@ function ymk_maintenance_boot() {
     }
 
     // Bloquear REST API si está marcado
-    if ( get_option( 'ymk_maintenance_block_rest', '0' ) === '1' ) {
+    if ( $block_rest ) {
         add_filter( 'rest_authentication_errors', function( $result ) {
             if ( ! is_user_logged_in() ) {
                 ymk_maintenance_stats_increment( 'blocked_rest' );
