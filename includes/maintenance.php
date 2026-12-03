@@ -59,20 +59,27 @@ function ymk_maintenance_boot() {
         } );
     }
 
-    $url = get_option( 'ymk_maintenance_url', '' );
-    if ( ! empty( $url ) ) {
-        $url_clean = esc_url_raw( $url );
-        // Si la URL es interna, comparar solo el path para evitar bucle de redirección.
-        $home = untrailingslashit( home_url() );
-        if ( strpos( $url_clean, $home ) !== false ) {
-            $dest_path    = untrailingslashit( parse_url( $url_clean, PHP_URL_PATH ) );
-            $current_path = untrailingslashit( parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ) );
-            if ( $dest_path === $current_path ) {
-                return;
+    $urls = (array) get_option( 'ymk_maintenance_url', [] );
+    // Compatibilidad con valor antiguo guardado como string
+    if ( count( $urls ) === 1 && ! is_array( get_option( 'ymk_maintenance_url' ) ) ) {
+        $urls = array_filter( [ esc_url_raw( $urls[0] ) ] );
+    }
+    $redirect_url = ! empty( $urls ) ? $urls[0] : '';
+
+    if ( ! empty( $redirect_url ) ) {
+        $home         = untrailingslashit( home_url() );
+        $current_path = untrailingslashit( parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ) );
+        // Si la petición actual coincide con alguna URL de destino interna, dejar pasar
+        foreach ( $urls as $url ) {
+            if ( strpos( $url, $home ) !== false ) {
+                $dest_path = untrailingslashit( parse_url( $url, PHP_URL_PATH ) );
+                if ( $dest_path === $current_path ) {
+                    return;
+                }
             }
         }
         ymk_maintenance_stats_increment( 'blocked_visitors' );
-        wp_redirect( $url_clean );
+        wp_redirect( $redirect_url );
         exit;
     }
 

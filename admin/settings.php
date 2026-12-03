@@ -7,7 +7,11 @@ add_action( 'admin_post_ymk_maintenance_save', function() {
 
     update_option( 'ymk_maintenance_active', ! empty( $_POST['ymk_maintenance_active'] ) ? '1' : '0' );
     update_option( 'ymk_maintenance_slug',   sanitize_text_field( wp_unslash( $_POST['ymk_maintenance_slug'] ?? '' ) ) );
-    update_option( 'ymk_maintenance_url',    esc_url_raw( wp_unslash( $_POST['ymk_maintenance_url'] ?? '' ) ) );
+    $raw_urls = explode( "\n", wp_unslash( $_POST['ymk_maintenance_url'] ?? '' ) );
+    $urls     = array_values( array_filter( array_map( function( $u ) {
+        return esc_url_raw( trim( $u ) );
+    }, $raw_urls ) ) );
+    update_option( 'ymk_maintenance_url', $urls );
 
     $all_roles        = array_keys( ymk_maintenance_all_roles() );
     $excluded_roles   = array_intersect( (array) ( $_POST['ymk_maintenance_excluded_roles'] ?? [] ), $all_roles );

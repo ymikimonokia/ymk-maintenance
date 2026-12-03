@@ -60,7 +60,8 @@ function ymk_maintenance_render_tab( string $tab ): void {
 
     $active         = get_option( 'ymk_maintenance_active', '0' );
     $slug           = get_option( 'ymk_maintenance_slug', '' );
-    $url            = get_option( 'ymk_maintenance_url', '' );
+    $url_raw        = get_option( 'ymk_maintenance_url', [] );
+    $url            = implode( "\n", (array) $url_raw );
     $excluded_roles = (array) get_option( 'ymk_maintenance_excluded_roles', [ 'administrator', 'editor', 'shop_manager' ] );
     $excluded_bots  = (array) get_option( 'ymk_maintenance_excluded_bots', array_keys( ymk_maintenance_all_bots() ) );
     $block_rest     = get_option( 'ymk_maintenance_block_rest', '0' );
@@ -104,11 +105,10 @@ function ymk_maintenance_render_tab( string $tab ): void {
         </div>
 
         <div class="ymk-form-row">
-            <label class="ymk-form-label" for="ymk_maint_url"><?php esc_html_e( 'URL de redirección', 'ymk-maintenance' ); ?></label>
+            <label class="ymk-form-label" for="ymk_maint_url"><?php esc_html_e( 'URLs de redirección', 'ymk-maintenance' ); ?></label>
             <div class="ymk-form-field">
-                <input type="url" id="ymk_maint_url" name="ymk_maintenance_url"
-                       value="<?php echo esc_attr( $url ); ?>" class="regular-text">
-                <p class="ymk-form-desc"><?php esc_html_e( 'Si se indica, redirige aquí en lugar de mostrar el artículo.', 'ymk-maintenance' ); ?></p>
+                <textarea id="ymk_maint_url" name="ymk_maintenance_url" class="regular-text" rows="3"><?php echo esc_textarea( $url ); ?></textarea>
+                <p class="ymk-form-desc"><?php esc_html_e( 'Una URL por línea. La primera es el destino de redirección. Las demás se excluyen del bloqueo (útil para versiones en otros idiomas).', 'ymk-maintenance' ); ?></p>
             </div>
         </div>
 
@@ -276,9 +276,10 @@ function ymk_maintenance_register_rules_submenu( array $items ): array {
 }
 
 function ymk_maintenance_rules_page(): void {
-    $active = get_option( 'ymk_maintenance_active', '0' );
-    $slug   = get_option( 'ymk_maintenance_slug', '' );
-    $url    = get_option( 'ymk_maintenance_url', '' );
+    $active  = get_option( 'ymk_maintenance_active', '0' );
+    $slug    = get_option( 'ymk_maintenance_slug', '' );
+    $url_raw = get_option( 'ymk_maintenance_url', [] );
+    $url     = implode( "\n", (array) $url_raw );
 
     if ( isset( $_GET['settings-updated'] ) ) {
         echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Ajustes guardados.', 'ymk-maintenance' ) . '</p></div>';
@@ -308,8 +309,11 @@ function ymk_maintenance_rules_page(): void {
                     <td><input type="text" id="ymk_maint_slug2" name="ymk_maintenance_slug" value="<?php echo esc_attr( $slug ); ?>" class="regular-text"></td>
                 </tr>
                 <tr>
-                    <th><label for="ymk_maint_url2"><?php esc_html_e( 'URL de redirección', 'ymk-maintenance' ); ?></label></th>
-                    <td><input type="url" id="ymk_maint_url2" name="ymk_maintenance_url" value="<?php echo esc_attr( $url ); ?>" class="regular-text"></td>
+                    <th><label for="ymk_maint_url2"><?php esc_html_e( 'URLs de redirección', 'ymk-maintenance' ); ?></label></th>
+                    <td>
+                        <textarea id="ymk_maint_url2" name="ymk_maintenance_url" class="regular-text" rows="3"><?php echo esc_textarea( $url ); ?></textarea>
+                        <p class="description"><?php esc_html_e( 'Una URL por línea. La primera es el destino. Las demás se excluyen del bloqueo.', 'ymk-maintenance' ); ?></p>
+                    </td>
                 </tr>
                 <tr>
                     <th><?php esc_html_e( 'Roles excluidos', 'ymk-maintenance' ); ?></th>
